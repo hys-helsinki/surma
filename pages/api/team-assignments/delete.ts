@@ -10,6 +10,7 @@ import { umpirePagePlayerSelect } from "../../../lib/prisma-selects";
 
 const isCurrentUserAuthorized = async (tournamentId, req, res) => {
   const session = await getServerSession(req, res, authConfig);
+  if (!session || !tournamentId) return false;
 
   const umpire = await prisma.umpire.findFirst({
     where: {
@@ -29,6 +30,7 @@ const isDeleteAuthorized = async (assignmentId, req, res) => {
       teamAssignmentRing: true
     }
   });
+  if (!assignmentToDelete?.teamAssignmentRing) return false;
   return isCurrentUserAuthorized(
     assignmentToDelete.teamAssignmentRing.tournamentId,
     req,
@@ -43,8 +45,13 @@ export default async function handler(
   const assignmentId = req.body;
   if (!(await isDeleteAuthorized(assignmentId, req, res))) {
     console.log("Unauthorized assigment delete attempt!");
-    res.status(403).end();
+    return res.status(403).end();
   }
+  const { teamAssignmentRing } = await prisma.teamAssignment.findUniqueOrThrow({
+    where: { id: assignmentId },
+    include: { teamAssignmentRing: true }
+  });
+  const tournamentId = teamAssignmentRing.tournamentId;
   const deletedTeamAssignment = await prisma.teamAssignment.delete({
     where: {
       id: assignmentId
@@ -86,6 +93,7 @@ export default async function handler(
   // Poistetaan tyhjät ringit
   await prisma.assignmentRing.deleteMany({
     where: {
+      tournamentId,
       assignments: {
         none: {}
       }
@@ -94,6 +102,7 @@ export default async function handler(
 
   await prisma.teamAssignmentRing.deleteMany({
     where: {
+      tournamentId,
       assignments: {
         none: {}
       }
@@ -101,12 +110,14 @@ export default async function handler(
   });
 
   const updatedPlayers: UmpirePagePlayer[] = await prisma.player.findMany({
+    where: { tournamentId },
     select: umpirePagePlayerSelect
   });
 
   const playerRings: RingWithAssignments[] =
     await prisma.assignmentRing.findMany({
       where: {
+        tournamentId,
         assignments: {
           some: {}
         }

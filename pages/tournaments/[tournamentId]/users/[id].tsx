@@ -20,15 +20,19 @@ import LoadingSpinner from "../../../../components/Common/LoadingSpinner";
 import { useRouterLoading } from "../../../../lib/hooks";
 import { serverSideTranslations } from "next-i18next/serverSideTranslations";
 import { useTranslation } from "next-i18next";
-import { v2 as cloudinary } from "cloudinary";
+import { getUserImageUrl } from "../../../../lib/cloudinary";
 
 const isCurrentUserAuthorized = async (currentUser, userId, tournamentId) => {
-  return (
-    currentUser.id == userId ||
-    (currentUser != null &&
-      currentUser.umpire != null &&
-      currentUser.umpire.tournamentId == tournamentId)
-  );
+  if (!currentUser) return false;
+  if (currentUser.id == userId) return true;
+  if (currentUser.umpire?.tournamentId != tournamentId) return false;
+
+  // Umpires may only view users of their own tournament
+  const requestedUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { tournamentId: true }
+  });
+  return requestedUser?.tournamentId === tournamentId;
 };
 
 export const getServerSideProps: GetServerSideProps = async ({
@@ -108,6 +112,7 @@ export const getServerSideProps: GetServerSideProps = async ({
   });
 
   const umpires = await prisma.umpire.findMany({
+    where: { tournamentId: params.tournamentId as string },
     select: {
       id: true,
       responsibility: true,
@@ -122,17 +127,7 @@ export const getServerSideProps: GetServerSideProps = async ({
     }
   });
 
-  let imageUrl = "";
-  try {
-    const result = await cloudinary.api.resource(
-      `hys_surma/${user.tournamentId}/${user.id}` as string
-    );
-    imageUrl = result.secure_url;
-  } catch (error) {
-    if (error.error.http_code !== 404) {
-      console.error(error);
-    }
-  }
+  const imageUrl = await getUserImageUrl(user.tournamentId, user.id);
 
   user = JSON.parse(JSON.stringify(user));
   currentUser = JSON.parse(JSON.stringify(currentUser));
