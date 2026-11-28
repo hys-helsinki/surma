@@ -20,6 +20,7 @@ model User {
   image         String?
   emailVerified DateTime?   @db.Timestamptz(3)
   teamId        String?
+  language      Language @default(FI)
   role          UserRole    @default(USER)
   accounts      Account[]
   player        Player?
@@ -198,4 +199,9 @@ enum PlayerTitle {
 enum UserRole {
   ADMIN
   USER
+}
+
+enum Language {
+  FI
+  EN
 }

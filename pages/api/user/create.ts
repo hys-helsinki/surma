@@ -26,6 +26,7 @@ export default async function create(
           lastName: playerData.lastName,
           email: playerData.email.toLowerCase(), // normalize user email for next-auth
           phone: playerData.phone,
+          language: playerData.language,
           tournament: { connect: { id: playerData.tournamentId } }
         }
       });
