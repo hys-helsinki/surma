@@ -81,8 +81,8 @@ export default function PlayerForm({
         method: "POST",
         body: JSON.stringify(playerData)
       });
-      const responseObject = await response.json();
-      if (response.status === 200) {
+      const responseObject = await response.json().catch(() => null);
+      if (response.ok && responseObject?.player) {
         setUser((prev) => ({
           ...prev,
           firstName: playerData.title
@@ -93,10 +93,12 @@ export default function PlayerForm({
       } else {
         setFormErrorMessage(t("playerForm.error"));
         setShowFormError(true);
-        console.log(responseObject.message);
+        console.log(responseObject?.message);
       }
     } catch (error) {
       console.log(error);
+      setFormErrorMessage(t("playerForm.error"));
+      setShowFormError(true);
     }
 
     setIsLoading(false);

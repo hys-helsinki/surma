@@ -3,6 +3,8 @@ import prisma from "../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from "next";
 import sendEmail from "../../../lib/ses_mailer";
 import { Prisma } from "@prisma/client";
+import { getServerSession } from "next-auth";
+import { authConfig } from "../auth/[...nextauth]";
 
 type PlayerFormData = {
   userId: string;
@@ -24,6 +26,11 @@ export default async function create(
   res: NextApiResponse
 ) {
   if (req.method === "POST") {
+    const session = await getServerSession(req, res, authConfig);
+    if (!session?.user?.id) {
+      return res.status(401).json({ message: "unauthorized" });
+    }
+
     const rawLocale = ((req.query.locale as string) || "").toLowerCase();
     let locale: "fi" | "en";
     if (!rawLocale) {
@@ -36,6 +43,9 @@ export default async function create(
       locale = "en";
     }
     const playerData: PlayerFormData = JSON.parse(req.body);
+    if (playerData.userId !== session.user.id) {
+      return res.status(403).json({ message: "forbidden" });
+    }
     try {
       const user = await prisma.user.findFirst({
         where: {

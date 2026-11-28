@@ -40,8 +40,8 @@ const PlayerDetailsForm = ({
 }) => {
   const { t } = useTranslation("common");
 
-  const calendarInitials = dates.map((date) => ({
-    [`calendar-${date}`]: ""
+  const calendarInitials = dates.map((_, index) => ({
+    [`calendar${index}`]: ""
   }));
   const initialFields = {
     alias: "",
@@ -141,19 +141,12 @@ const PlayerDetailsForm = ({
         />
 
         <h3>{t("playerForm.calendarTitle")}</h3>
-        <Box sx={{ mb: 2 }}>
-          <Markdown>{t("playerForm.calendarMarkdown")}</Markdown>
-        </Box>
-        {dates.map((date: string) => (
-          <div key={date}>
-            <label htmlFor={`calendar-${date}`}>
-              {`${new Date(date).getDate()}.${
-                new Date(date).getMonth() + 1
-              }.${new Date(date).getFullYear()}`}
-            </label>
+        {dates.map((date: string, index) => (
+          <div key={index}>
+            <label htmlFor={`calendar${index}`}>{date}</label>
             <Field
-              name={`calendar-${date}`}
-              id={`calendar-${date}`}
+              name={`calendar${index}`}
+              id={`calendar${index}`}
               as="textarea"
             />
           </div>
