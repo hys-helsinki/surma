@@ -69,6 +69,9 @@ const PlayerDetailsForm = ({
       }}
     >
       <Form>
+        <Box sx={{ mb: 2 }}>
+          <Markdown>{t("playerForm.markdown")}</Markdown>
+        </Box>
         <TextInput
           label={t("playerForm.alias")}
           id="alias"

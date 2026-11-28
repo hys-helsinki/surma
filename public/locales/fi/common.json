@@ -72,7 +72,7 @@
     "safetyNotes": "Turvallisuushuomiot (esim. pelin ulkopuolelle rajatut ajat ja paikat)",
     "otherInfo": "Ulkonäkö, kulkuvälineet ja muut lisätiedot",
     "calendarTitle": "Kalenteritiedot",
-    "calendarMarkdown": "*Kalenteri tukee [Markdown-syntaksia](https://www.markdownguide.org/basic-syntax/)*",
+    "markdown": "*Kentät tukevat [Markdown-syntaksia](https://www.markdownguide.org/basic-syntax/)*",
     "registerButton": "Ilmoittaudu",
     "required": "Pakollinen",
     "agreedTo": "Ilmoittautuessasi turnaukseen hyväksyt Helsingin yliopiston salamurhaajien",

@@ -72,7 +72,7 @@
     "safetyNotes": "Safety notes (e.g. times and places outside the game)",
     "otherInfo": "Appearance, transportation and other details",
     "calendarTitle": "Calendar information",
-    "calendarMarkdown": "*Calendar supports [Markdown syntax](https://www.markdownguide.org/basic-syntax/)*",
+    "markdown": "*Fields support [Markdown syntax](https://www.markdownguide.org/basic-syntax/)*",
     "registerButton": "Register",
     "required": "Required",
     "agreedTo": "By registering for the tournament, you accept the Helsinki University's Society of Human Hunters'",
