@@ -10,6 +10,7 @@ import { umpirePagePlayerSelect } from "../../../lib/prisma-selects";
 
 const isCurrentUserAuthorized = async (tournamentId, req, res) => {
   const session = await getServerSession(req, res, authConfig);
+  if (!session || !tournamentId) return false;
 
   const umpire = await prisma.umpire.findFirst({
     where: {
@@ -20,13 +21,36 @@ const isCurrentUserAuthorized = async (tournamentId, req, res) => {
   return !!umpire;
 };
 
-const isCreateAuthorized = async (ringId, req, res) => {
+const getAuthorizedTournamentId = async (
+  newTeamAssignments,
+  req,
+  res
+): Promise<string | null> => {
+  if (!Array.isArray(newTeamAssignments) || newTeamAssignments.length === 0)
+    return null;
+
+  const ringIds = Array.from(
+    new Set<string>(newTeamAssignments.map((a) => a.teamAssignmentRingId))
+  );
+  if (ringIds.length !== 1 || !ringIds[0]) return null;
+
   const ring = await prisma.teamAssignmentRing.findUnique({
-    where: {
-      id: ringId
-    }
+    where: { id: ringIds[0] }
   });
-  return isCurrentUserAuthorized(ring.tournamentId, req, res);
+  if (!ring || !(await isCurrentUserAuthorized(ring.tournamentId, req, res)))
+    return null;
+
+  const teamIds = Array.from(
+    new Set<string>(
+      newTeamAssignments.flatMap((a) => [a.huntingTeamId, a.targetTeamId])
+    )
+  );
+  const teamsInTournament = await prisma.team.count({
+    where: { id: { in: teamIds }, tournamentId: ring.tournamentId }
+  });
+  if (teamsInTournament !== teamIds.length) return null;
+
+  return ring.tournamentId;
 };
 
 export default async function handler(
@@ -34,19 +58,15 @@ export default async function handler(
   res: NextApiResponse
 ) {
   const newTeamAssignments = JSON.parse(req.body);
-  if (
-    !(await isCreateAuthorized(
-      newTeamAssignments[0].teamAssignmentRingId,
-      req,
-      res
-    ))
-  ) {
+  const tournamentId = await getAuthorizedTournamentId(
+    newTeamAssignments,
+    req,
+    res
+  );
+  if (!tournamentId) {
     console.log("Unauthorized assignment create attempt!");
     return res.status(403).end();
   }
-  const { tournamentId } = await prisma.teamAssignmentRing.findUniqueOrThrow({
-    where: { id: newTeamAssignments[0].teamAssignmentRingId }
-  });
   const savedTeamAssignments = await prisma.teamAssignment.createManyAndReturn({
     data: newTeamAssignments
   });

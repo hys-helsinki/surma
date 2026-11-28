@@ -9,7 +9,10 @@ import {
 } from "../../../../types/umpirepage";
 import { umpirePagePlayerSelect } from "../../../../lib/prisma-selects";
 
-const updateTeamGameRings = async (killedPlayerId: string) => {
+const updateTeamGameRings = async (
+  killedPlayerId: string,
+  tournamentId: string
+) => {
   // Nämä tehdään jos kyseessä joukkueturnaus
   if (FeatureFlag.DELETE_DEAD_HUNTER_ASSIGNMENTS) {
     // Käytössä featureflag, koska vuoden 2025 joukkueturnauksessa oli käytössä erikoissääntö jossa kohteita ei heti poisteta kuolleilta pelaajilta.
@@ -39,6 +42,7 @@ const updateTeamGameRings = async (killedPlayerId: string) => {
     // Poistetaan tyhjät ringit, joita saattaa jäädä kantaan näiden muiden poistojen jälkeen
     await prisma.assignmentRing.deleteMany({
       where: {
+        tournamentId,
         assignments: {
           none: {}
         }
@@ -47,6 +51,7 @@ const updateTeamGameRings = async (killedPlayerId: string) => {
 
     await prisma.teamAssignmentRing.deleteMany({
       where: {
+        tournamentId,
         assignments: {
           none: {}
         }
@@ -55,9 +60,13 @@ const updateTeamGameRings = async (killedPlayerId: string) => {
   }
 };
 
-const updateSoloGameRings = async (killedPlayerId: string) => {
+const updateSoloGameRings = async (
+  killedPlayerId: string,
+  tournamentId: string
+) => {
   // Tehdään vain yksilöturnauksissa, koska muuten menee hankalaksi
   const rings = await prisma.assignmentRing.findMany({
+    where: { tournamentId },
     include: { assignments: true }
   });
 
@@ -103,6 +112,7 @@ const updateSoloGameRings = async (killedPlayerId: string) => {
 
   await prisma.assignmentRing.deleteMany({
     where: {
+      tournamentId,
       assignments: {
         none: {}
       }
@@ -142,12 +152,16 @@ export default async function handler(
   if (req.method === "PATCH") {
     const playerId = req.query.id as string;
     const { state, teamGame } = JSON.parse(req.body);
+    const { tournamentId } = await prisma.player.findUniqueOrThrow({
+      where: { id: playerId },
+      select: { tournamentId: true }
+    });
 
     if (state === "DEAD") {
       if (teamGame) {
-        await updateTeamGameRings(playerId);
+        await updateTeamGameRings(playerId, tournamentId);
       } else {
-        await updateSoloGameRings(playerId);
+        await updateSoloGameRings(playerId, tournamentId);
       }
     }
 
@@ -156,10 +170,6 @@ export default async function handler(
       data: { state }
     });
 
-    const { tournamentId } = await prisma.player.findUniqueOrThrow({
-      where: { id: playerId },
-      select: { tournamentId: true }
-    });
     const updatedPlayerList: UmpirePagePlayer[] = await prisma.player.findMany({
       where: { tournamentId },
       select: umpirePagePlayerSelect

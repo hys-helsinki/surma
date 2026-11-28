@@ -10,6 +10,7 @@ import { umpirePagePlayerSelect } from "../../../lib/prisma-selects";
 
 const isCurrentUserAuthorized = async (tournamentId, req, res) => {
   const session = await getServerSession(req, res, authConfig);
+  if (!session || !tournamentId) return false;
 
   const umpire = await prisma.umpire.findFirst({
     where: {
@@ -17,7 +18,7 @@ const isCurrentUserAuthorized = async (tournamentId, req, res) => {
       tournamentId: tournamentId
     }
   });
-  return umpire;
+  return !!umpire;
 };
 
 export default async function handler(
@@ -55,6 +56,7 @@ export default async function handler(
 
   await prisma.assignmentRing.deleteMany({
     where: {
+      tournamentId: deletedRing.tournamentId,
       assignments: {
         none: {}
       },

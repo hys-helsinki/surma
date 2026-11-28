@@ -23,12 +23,16 @@ import { useTranslation } from "next-i18next";
 import { getUserImageUrl } from "../../../../lib/cloudinary";
 
 const isCurrentUserAuthorized = async (currentUser, userId, tournamentId) => {
-  return (
-    currentUser.id == userId ||
-    (currentUser != null &&
-      currentUser.umpire != null &&
-      currentUser.umpire.tournamentId == tournamentId)
-  );
+  if (!currentUser) return false;
+  if (currentUser.id == userId) return true;
+  if (currentUser.umpire?.tournamentId != tournamentId) return false;
+
+  // Umpires may only view users of their own tournament
+  const requestedUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { tournamentId: true }
+  });
+  return requestedUser?.tournamentId === tournamentId;
 };
 
 export const getServerSideProps: GetServerSideProps = async ({

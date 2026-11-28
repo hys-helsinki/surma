@@ -24,6 +24,13 @@ const isCurrentUserAuthorized = async (
   targetId: string,
   session: Session
 ) => {
+  if (!session || !tournament) return false;
+  const target = await prisma.user.findUnique({
+    where: { id: targetId },
+    select: { tournamentId: true }
+  });
+  if (!target || target.tournamentId !== tournament.id) return false;
+
   const isUmpire = await prisma.umpire.findFirst({
     where: {
       userId: session.user.id,

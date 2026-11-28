@@ -5,6 +5,7 @@ import { authConfig } from "../auth/[...nextauth]";
 
 const isCurrentUserAuthorized = async (tournamentId, req, res) => {
   const session = await getServerSession(req, res, authConfig);
+  if (!session || !tournamentId) return false;
 
   const umpire = await prisma.umpire.findFirst({
     where: {
@@ -12,7 +13,7 @@ const isCurrentUserAuthorized = async (tournamentId, req, res) => {
       tournamentId: tournamentId
     }
   });
-  return umpire;
+  return !!umpire;
 };
 
 export default async function rings(req: NextApiRequest, res: NextApiResponse) {
@@ -22,6 +23,17 @@ export default async function rings(req: NextApiRequest, res: NextApiResponse) {
     if (!(await isCurrentUserAuthorized(data.tournamentId, req, res))) {
       console.log("Unauthorized ring creation attempt!");
       return res.status(403).end();
+    }
+
+    if (!Array.isArray(data.assignments)) return res.status(400).end();
+    const playerIds = Array.from(
+      new Set<string>(data.assignments.flatMap((a) => [a.hunterId, a.targetId]))
+    );
+    const playersInTournament = await prisma.player.count({
+      where: { id: { in: playerIds }, tournamentId: data.tournamentId }
+    });
+    if (playersInTournament !== playerIds.length) {
+      return res.status(400).end();
     }
 
     const createdRing = await prisma.assignmentRing.create({

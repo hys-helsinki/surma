@@ -7,6 +7,7 @@ import { umpirePagePlayerSelect } from "../../../lib/prisma-selects";
 
 const isCurrentUserAuthorized = async (tournamentId, req, res) => {
   const session = await getServerSession(req, res, authConfig);
+  if (!session || !tournamentId) return false;
 
   const umpire = await prisma.umpire.findFirst({
     where: {
@@ -26,6 +27,7 @@ const isDeleteAuthorized = async (assignmentId, req, res) => {
       ring: true
     }
   });
+  if (!assignmentToDelete?.ring) return false;
   return isCurrentUserAuthorized(
     assignmentToDelete.ring.tournamentId,
     req,
@@ -33,13 +35,30 @@ const isDeleteAuthorized = async (assignmentId, req, res) => {
   );
 };
 
-const isCreateAuthorized = async (ringId, req, res) => {
+const getAuthorizedRing = async (newAssignments, req, res) => {
+  if (!Array.isArray(newAssignments) || newAssignments.length === 0)
+    return null;
+
+  const ringIds = Array.from(
+    new Set<string>(newAssignments.map((a) => a.ringId))
+  );
+  if (ringIds.length !== 1 || !ringIds[0]) return null;
+
   const ring = await prisma.assignmentRing.findUnique({
-    where: {
-      id: ringId
-    }
+    where: { id: ringIds[0] }
   });
-  return isCurrentUserAuthorized(ring.tournamentId, req, res);
+  if (!ring || !(await isCurrentUserAuthorized(ring.tournamentId, req, res)))
+    return null;
+
+  const playerIds = Array.from(
+    new Set<string>(newAssignments.flatMap((a) => [a.hunterId, a.targetId]))
+  );
+  const playersInTournament = await prisma.player.count({
+    where: { id: { in: playerIds }, tournamentId: ring.tournamentId }
+  });
+  if (playersInTournament !== playerIds.length) return null;
+
+  return ring;
 };
 
 export default async function handler(
@@ -65,6 +84,7 @@ export default async function handler(
     // Poistetaan tyhjät ringit
     await prisma.assignmentRing.deleteMany({
       where: {
+        tournamentId: deletedFromRing.tournamentId,
         assignments: {
           none: {}
         }
@@ -82,14 +102,11 @@ export default async function handler(
     res.json({ deletedAssignment, players: updatedPlayers });
   } else if (req.method === "POST") {
     const newAssignments = JSON.parse(req.body);
-    if (!(await isCreateAuthorized(newAssignments[0].ringId, req, res))) {
+    const targetRing = await getAuthorizedRing(newAssignments, req, res);
+    if (!targetRing) {
       console.log("Unauthorized assignment create attempt!");
       return res.status(403).end();
     }
-
-    const targetRing = await prisma.assignmentRing.findUnique({
-      where: { id: newAssignments[0].ringId }
-    });
 
     const savedAssignments = await prisma.assignment.createManyAndReturn({
       data: newAssignments
