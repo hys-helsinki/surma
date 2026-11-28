@@ -1,4 +1,4 @@
-import { Box } from "@mui/material";
+import { Box, Tooltip } from "@mui/material";
 import { Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { PlayerTitle } from "../../../lib/constants";
 import Markdown from "../../Common/Markdown";
 import GdprModal from "../../GdprModal";
 import SurmaButton from "../../Common/SurmaButton";
+import { QuestionMarkOutlined } from "@mui/icons-material";
 
 const BottomText = () => {
   const { t } = useTranslation("common");
@@ -60,7 +61,8 @@ const PlayerDetailsForm = ({
       initialValues={Object.assign(initialFields, ...calendarInitials)}
       validationSchema={Yup.object({
         alias: Yup.string().required(t("playerForm.required")),
-        address: Yup.string().required(t("playerForm.required"))
+        address: Yup.string().required(t("playerForm.required")),
+        learningInstitution: Yup.string().required(t("playerForm.required"))
       })}
       onSubmit={(values) => {
         handleSubmit(values);
@@ -80,9 +82,18 @@ const PlayerDetailsForm = ({
           autoComplete="home"
           type="text"
         />
+        <TextInput
+          label={t("playerForm.learningInstitution")}
+          id="learningInstitution"
+          name="learningInstitution"
+          type="text"
+        />
         <Box sx={{ my: 1 }}>
-          <div style={{ width: "100%" }}>
+          <div style={{ display: "flex", alignItems: "center" }}>
             <label htmlFor="title">{t("playerForm.professionalTitle")}</label>
+            <Tooltip title={t("playerForm.professionalTitleInfo")}>
+              <QuestionMarkOutlined />
+            </Tooltip>
           </div>
           <Field
             name="title"
@@ -97,12 +108,6 @@ const PlayerDetailsForm = ({
             <option value={PlayerTitle.TT}>{PlayerTitle.TT}</option>
           </Field>
         </Box>
-        <TextInput
-          label={t("playerForm.learningInstitution")}
-          id="learningInstitution"
-          name="learningInstitution"
-          type="text"
-        />
         <TextInput
           label={t("playerForm.eyeColor")}
           id="eyeColor"
