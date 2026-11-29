@@ -1,4 +1,4 @@
-import { Box, Tooltip } from "@mui/material";
+import { Box, IconButton, Tooltip } from "@mui/material";
 import { Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import Link from "next/link";
@@ -95,7 +95,9 @@ const PlayerDetailsForm = ({
           <div style={{ display: "flex", alignItems: "center" }}>
             <label htmlFor="title">{t("playerForm.professionalTitle")}</label>
             <Tooltip title={t("playerForm.professionalTitleInfo")}>
-              <QuestionMarkOutlined />
+              <IconButton>
+                <QuestionMarkOutlined sx={{ color: "white" }} />
+              </IconButton>
             </Tooltip>
           </div>
           <Field
