@@ -30,7 +30,7 @@ export const getServerSideProps: GetServerSideProps = async ({
     if (user.umpire) {
       return {
         redirect: {
-          destination: `/admin/${user.tournamentId}`,
+          destination: `/tournaments/${user.tournamentId}/umpire-page`,
           permanent: false
         }
       };
