@@ -44,7 +44,15 @@ interface MarkdownProps
 const Markdown = ({ children, ...props }: MarkdownProps) => {
   if (!children) return null;
 
-  const content = children.replace(/\n/gi, "&nbsp; \n");
+  // Show every empty line as a visible empty line (markdown would collapse
+  // them) by turning each blank line into an empty paragraph. Real blank
+  // lines must be kept around them, otherwise e.g. lists can never be ended.
+  const content = children
+    .replace(/\r\n?/g, "\n")
+    .replace(
+      /\n{2,}/g,
+      (match) => "\n\n" + "&nbsp;\n\n".repeat(match.length - 1)
+    );
 
   return (
     <ReactMarkdown
