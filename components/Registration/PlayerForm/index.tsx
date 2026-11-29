@@ -42,10 +42,10 @@ export default function PlayerForm({
   const handleSubmit = async (values) => {
     setIsLoading(true);
 
-    const calendar = dates.map((date) => ({
+    const calendar = dates.map((date, index) => [
       date,
-      content: values[`calendar-${date}`]
-    }));
+      values[`calendar${index}`] ?? ""
+    ]);
 
     const {
       address,
