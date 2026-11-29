@@ -74,6 +74,7 @@ const MobileView = ({
         }
         showStatus={currentUserIsUmpire || userId === currentUserId}
         showImageForm={userId === currentUserId}
+        showLanguage={currentUserIsUmpire}
       />
 
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
