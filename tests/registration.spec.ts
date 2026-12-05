@@ -343,7 +343,9 @@ test.describe("player registration form", () => {
     await expect(page.getByText("Kalenteri tukee")).toHaveCount(0);
     await expect(page.getByText("Opinahjo", { exact: true })).toBeVisible();
 
-    await page.getByTestId("QuestionMarkOutlinedIcon").hover();
+    await page
+      .getByRole("button", { name: /Ammattilaistitteleitä myönnetään/ })
+      .hover();
     await expect(page.getByRole("tooltip")).toContainText(
       "Ammattilaistitteleitä myönnetään kokeneille salamurhaajille"
     );
