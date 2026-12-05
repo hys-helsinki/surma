@@ -127,11 +127,17 @@ const UserForm = ({ tournament }: { tournament: Tournament }) => {
             />
             <RadioButtonGroup
               name="language"
-              label="Millä kielellä haluat, että tuomaristo ottaa sinuun yhteyttä?"
+              label={t("registration.userForm.languageLabel")}
               defaultValue="FI"
               options={[
-                { label: "Suomi", value: "FI" },
-                { label: "Englanti", value: "EN" }
+                {
+                  label: t("registration.userForm.finnishRadioButton"),
+                  value: "FI"
+                },
+                {
+                  label: t("registration.userForm.englishRadioButton"),
+                  value: "EN"
+                }
               ]}
             />
             <SurmaButton loading={isLoading} type="submit">
