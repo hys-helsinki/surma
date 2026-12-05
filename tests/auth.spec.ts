@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { createHash, randomBytes } from "crypto";
 
 test.describe("session fixtures", () => {
   test("seeded session is recognized by NextAuth", async ({
@@ -57,5 +58,55 @@ test.describe("umpire page access", () => {
 
     await page.goto(`/tournaments/${tournament.id}/umpire-page`);
     await expect(page).not.toHaveURL(/umpire-page/);
+  });
+});
+
+test.describe("magic link", () => {
+  /**
+   * Stores a magic-link token like NextAuth's email provider does (hashed
+   * with the secret) and returns the callback URL that the email links to.
+   */
+  const createMagicLink = async (
+    prisma: typeof import("./helpers/db").prisma,
+    email: string
+  ) => {
+    const token = randomBytes(32).toString("hex");
+    await prisma.verificationToken.create({
+      data: {
+        identifier: email,
+        token: createHash("sha256")
+          .update(`${token}${process.env.NEXTAUTH_SECRET}`)
+          .digest("hex"),
+        expires: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      }
+    });
+    const params = new URLSearchParams({ token, email });
+    return `/api/auth/callback/email?${params}`;
+  };
+
+  test("a HEAD request (e.g. an email link scanner) does not use up the link", async ({
+    page,
+    user,
+    prisma
+  }) => {
+    const url = await createMagicLink(prisma, user.email);
+
+    const head = await page.request.head(url, { maxRedirects: 0 });
+    expect(head.status()).toBe(200);
+    expect(
+      await prisma.verificationToken.count({
+        where: { identifier: user.email }
+      })
+    ).toBe(1);
+
+    // The link still logs the user in afterwards.
+    await page.goto(url);
+    const session = await (await page.request.get("/api/auth/session")).json();
+    expect(session.user?.id).toBe(user.id);
+    expect(
+      await prisma.verificationToken.count({
+        where: { identifier: user.email }
+      })
+    ).toBe(0);
   });
 });

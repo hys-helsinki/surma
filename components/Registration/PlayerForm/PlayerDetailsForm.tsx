@@ -1,4 +1,4 @@
-import { Box } from "@mui/material";
+import { Box, IconButton, Tooltip } from "@mui/material";
 import { Field, Form, Formik } from "formik";
 import * as Yup from "yup";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { PlayerTitle } from "../../../lib/constants";
 import Markdown from "../../Common/Markdown";
 import GdprModal from "../../GdprModal";
 import SurmaButton from "../../Common/SurmaButton";
+import { QuestionMarkOutlined } from "@mui/icons-material";
 
 const BottomText = () => {
   const { t } = useTranslation("common");
@@ -39,8 +40,8 @@ const PlayerDetailsForm = ({
 }) => {
   const { t } = useTranslation("common");
 
-  const calendarInitials = dates.map((date) => ({
-    [`calendar-${date}`]: ""
+  const calendarInitials = dates.map((_, index) => ({
+    [`calendar${index}`]: ""
   }));
   const initialFields = {
     alias: "",
@@ -60,13 +61,17 @@ const PlayerDetailsForm = ({
       initialValues={Object.assign(initialFields, ...calendarInitials)}
       validationSchema={Yup.object({
         alias: Yup.string().required(t("playerForm.required")),
-        address: Yup.string().required(t("playerForm.required"))
+        address: Yup.string().required(t("playerForm.required")),
+        learningInstitution: Yup.string().required(t("playerForm.required"))
       })}
       onSubmit={(values) => {
         handleSubmit(values);
       }}
     >
       <Form>
+        <Box sx={{ mb: 2 }}>
+          <Markdown>{t("playerForm.markdown")}</Markdown>
+        </Box>
         <TextInput
           label={t("playerForm.alias")}
           id="alias"
@@ -80,9 +85,20 @@ const PlayerDetailsForm = ({
           autoComplete="home"
           type="text"
         />
+        <TextInput
+          label={t("playerForm.learningInstitution")}
+          id="learningInstitution"
+          name="learningInstitution"
+          type="text"
+        />
         <Box sx={{ my: 1 }}>
-          <div style={{ width: "100%" }}>
+          <div style={{ display: "flex", alignItems: "center" }}>
             <label htmlFor="title">{t("playerForm.professionalTitle")}</label>
+            <Tooltip title={t("playerForm.professionalTitleInfo")}>
+              <IconButton>
+                <QuestionMarkOutlined sx={{ color: "white" }} />
+              </IconButton>
+            </Tooltip>
           </div>
           <Field
             name="title"
@@ -97,12 +113,6 @@ const PlayerDetailsForm = ({
             <option value={PlayerTitle.TT}>{PlayerTitle.TT}</option>
           </Field>
         </Box>
-        <TextInput
-          label={t("playerForm.learningInstitution")}
-          id="learningInstitution"
-          name="learningInstitution"
-          type="text"
-        />
         <TextInput
           label={t("playerForm.eyeColor")}
           id="eyeColor"
@@ -136,19 +146,12 @@ const PlayerDetailsForm = ({
         />
 
         <h3>{t("playerForm.calendarTitle")}</h3>
-        <Box sx={{ mb: 2 }}>
-          <Markdown>{t("playerForm.calendarMarkdown")}</Markdown>
-        </Box>
-        {dates.map((date: string) => (
-          <div key={date}>
-            <label htmlFor={`calendar-${date}`}>
-              {`${new Date(date).getDate()}.${
-                new Date(date).getMonth() + 1
-              }.${new Date(date).getFullYear()}`}
-            </label>
+        {dates.map((date: string, index) => (
+          <div key={index}>
+            <label htmlFor={`calendar${index}`}>{date}</label>
             <Field
-              name={`calendar-${date}`}
-              id={`calendar-${date}`}
+              name={`calendar${index}`}
+              id={`calendar${index}`}
               as="textarea"
             />
           </div>

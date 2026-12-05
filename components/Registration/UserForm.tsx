@@ -4,10 +4,11 @@ import * as Yup from "yup";
 import TextInput from "../Common/TextInput";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { Tournament } from "@prisma/client";
+import { Language, Tournament } from "@prisma/client";
 import GdprModal from "../GdprModal";
 import { useTranslation } from "next-i18next";
 import SurmaButton from "../Common/SurmaButton";
+import RadioButtonGroup from "../Inputs/RadioButtons";
 
 const UserForm = ({ tournament }: { tournament: Tournament }) => {
   const { t } = useTranslation("common");
@@ -20,6 +21,7 @@ const UserForm = ({ tournament }: { tournament: Tournament }) => {
     lastName: string;
     email: string;
     phone: string;
+    language: Language;
   }) => {
     setIsLoading(true);
     const formdata = { tournamentId: tournament.id, ...values };
@@ -69,7 +71,8 @@ const UserForm = ({ tournament }: { tournament: Tournament }) => {
             firstName: "",
             lastName: "",
             email: "",
-            phone: ""
+            phone: "",
+            language: "FI" as Language
           }}
           validationSchema={Yup.object({
             firstName: Yup.string().required(
@@ -121,6 +124,21 @@ const UserForm = ({ tournament }: { tournament: Tournament }) => {
               label={t("registration.userForm.phoneLabel")}
               name="phone"
               type="text"
+            />
+            <RadioButtonGroup
+              name="language"
+              label={t("registration.userForm.languageLabel")}
+              defaultValue="FI"
+              options={[
+                {
+                  label: t("registration.userForm.finnishRadioButton"),
+                  value: "FI"
+                },
+                {
+                  label: t("registration.userForm.englishRadioButton"),
+                  value: "EN"
+                }
+              ]}
             />
             <SurmaButton loading={isLoading} type="submit">
               {t("registration.userForm.submitButton")}

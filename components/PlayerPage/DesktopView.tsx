@@ -47,6 +47,7 @@ const DesktopView = ({
             }
             showStatus={currentUserIsUmpire || userId === currentUserId}
             showImageForm={userId === currentUserId}
+            showLanguage={currentUserIsUmpire}
           />
           <Details
             umpires={umpires}

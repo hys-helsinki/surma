@@ -71,6 +71,7 @@ export const getServerSideProps: GetServerSideProps = async ({
       phone: true,
       email: true,
       tournamentId: true,
+      language: true,
       player: {
         select: {
           id: true,
@@ -180,6 +181,7 @@ export default function User({
         </p>
         <p>Sähköpostiosoite: {user.email}</p>
         <p>Puhelinnumero: {user.phone}</p>
+        <p>Kieli: {user.language}</p>
       </div>
     );
   }

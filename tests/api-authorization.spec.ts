@@ -825,3 +825,75 @@ test.describe("player pages of other tournaments", () => {
     });
   }
 });
+
+test.describe("POST /api/player/create", () => {
+  const playerData = (tournamentId: string, userId: string) =>
+    JSON.stringify({
+      tournamentId,
+      userId,
+      alias: "Varjo",
+      address: "Testikatu 1, Helsinki",
+      learningInstitution: "Helsingin yliopisto"
+    });
+
+  test("user can create their own player", async ({
+    page,
+    loginAs,
+    createTournament,
+    createUser,
+    prisma
+  }) => {
+    const tournament = await createTournament();
+    const user = await createUser({ tournamentId: tournament.id });
+    await loginAs(user);
+
+    const res = await page.request.post("/api/player/create", {
+      data: playerData(tournament.id, user.id)
+    });
+    expect(res.status()).toBe(200);
+    expect((await res.json()).player.alias).toBe("Varjo");
+    const saved = await prisma.player.findUniqueOrThrow({
+      where: { userId: user.id }
+    });
+    expect(saved.learningInstitution).toBe("Helsingin yliopisto");
+  });
+
+  test("anonymous visitor cannot create a player", async ({
+    page,
+    createTournament,
+    createUser,
+    prisma
+  }) => {
+    const tournament = await createTournament();
+    const user = await createUser({ tournamentId: tournament.id });
+
+    const res = await page.request.post("/api/player/create", {
+      data: playerData(tournament.id, user.id)
+    });
+    expect(res.status()).toBe(401);
+    expect(
+      await prisma.player.findUnique({ where: { userId: user.id } })
+    ).toBe(null);
+  });
+
+  test("user cannot create a player for someone else", async ({
+    page,
+    loginAs,
+    createTournament,
+    createUser,
+    prisma
+  }) => {
+    const tournament = await createTournament();
+    const victim = await createUser({ tournamentId: tournament.id });
+    const attacker = await createUser({ tournamentId: tournament.id });
+    await loginAs(attacker);
+
+    const res = await page.request.post("/api/player/create", {
+      data: playerData(tournament.id, victim.id)
+    });
+    expect(res.status()).toBe(403);
+    expect(
+      await prisma.player.findUnique({ where: { userId: victim.id } })
+    ).toBe(null);
+  });
+});

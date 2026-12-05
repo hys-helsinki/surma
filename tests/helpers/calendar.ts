@@ -48,15 +48,21 @@ export const buildCalendar = (
   content: (index: number) => string = () => ""
 ): CalendarData => dates.map((date, i) => [date, content(i)]);
 
-/** The list item of a single day in the (read-only) calendar view. */
+/** The accordion of a single day in the (read-only) calendar view. */
 export const calendarDay = (page: Page, date: string): Locator =>
   page
-    .locator(".calendar li")
-    .filter({ has: page.getByText(date, { exact: true }) });
+    .locator(".calendar .MuiAccordion-root")
+    .filter({ has: page.getByRole("button", { name: date, exact: true }) });
+
+/** The clickable header (date) of a single day's accordion. */
+export const calendarDayHeader = (page: Page, date: string): Locator =>
+  page.locator(".calendar").getByRole("button", { name: date, exact: true });
 
 /** Asserts that exactly the given dates are shown in the calendar view. */
 export const expectShownDates = async (page: Page, dates: string[]) => {
-  await expect(page.locator(".calendar li > p:first-child")).toHaveText(dates);
+  await expect(
+    page.locator(".calendar .MuiAccordionSummary-content")
+  ).toHaveText(dates);
 };
 
 /**

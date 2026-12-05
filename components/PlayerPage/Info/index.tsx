@@ -12,13 +12,15 @@ const Info = ({
   setImageUrl,
   showAlias,
   showStatus,
-  showImageForm
+  showImageForm,
+  showLanguage
 }: {
   setImageUrl: Dispatch<SetStateAction<string>>;
   imageUrl: string;
   showAlias: boolean;
   showStatus: boolean;
   showImageForm: boolean;
+  showLanguage: boolean;
 }) => {
   const { t } = useTranslation("common");
   const user = useContext(UserContext);
@@ -64,10 +66,18 @@ const Info = ({
           )}
           {showStatus && (
             <h3
-              style={{ marginTop: "5px", marginBottom: "10px" }}
+              style={{ marginTop: "5px", marginBottom: "5px" }}
               className="status"
             >
               {t("playerPage.info.statusLabel")} {states[user.player.state]}
+            </h3>
+          )}
+          {showLanguage && (
+            <h3
+              style={{ marginTop: "5px", marginBottom: "10px" }}
+              className="user-language"
+            >
+              Pelaajan valitsema kieli: {user.language}
             </h3>
           )}
         </div>
