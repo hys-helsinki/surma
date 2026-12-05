@@ -3,7 +3,7 @@ import prisma from "../../../lib/prisma";
 import type { NextApiRequest, NextApiResponse } from "next";
 import sendEmail from "../../../lib/ses_mailer";
 import { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { getServerSession, Session } from "next-auth";
 import { authConfig } from "../auth/[...nextauth]";
 
 type PlayerFormData = {
@@ -26,7 +26,7 @@ export default async function create(
   res: NextApiResponse
 ) {
   if (req.method === "POST") {
-    const session = await getServerSession(req, res, authConfig);
+    const session: Session = await getServerSession(req, res, authConfig);
     if (!session?.user?.id) {
       return res.status(401).json({ message: "unauthorized" });
     }
@@ -64,8 +64,8 @@ export default async function create(
 
       const createdPlayer = await prisma.player.create({
         data: {
-          user: { connect: { id: playerData.userId } },
-          tournament: { connect: { id: playerData.tournamentId } },
+          user: { connect: { id: session.user.id } },
+          tournament: { connect: { id: session.user.tournamentId } },
           alias: playerData.alias,
           address: playerData.address,
           learningInstitution: playerData.learningInstitution,

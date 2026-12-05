@@ -10,6 +10,26 @@ export default async function create(
   if (req.method === "POST") {
     try {
       const playerData = JSON.parse(req.body);
+      const isNonEmptyString = (v: unknown): v is string =>
+        typeof v === "string" && v.trim().length > 0;
+
+      if (!playerData || typeof playerData !== "object")
+        return res.status(400).json({ message: "invalid request body" });
+      if (!isNonEmptyString(playerData.tournamentId))
+        return res.status(400).json({ message: "invalid tournamentId" });
+      if (!isNonEmptyString(playerData.firstName))
+        return res.status(400).json({ message: "invalid firstName" });
+      if (!isNonEmptyString(playerData.lastName))
+        return res.status(400).json({ message: "invalid lastName" });
+      if (!isNonEmptyString(playerData.email))
+        return res.status(400).json({ message: "invalid email" });
+      if (!isNonEmptyString(playerData.phone))
+        return res.status(400).json({ message: "invalid phone" });
+      if (
+        playerData.language !== undefined &&
+        !["FI", "EN"].includes(playerData.language)
+      )
+        return res.status(400).json({ message: "invalid language" });
       const tournament = await prisma.tournament.findFirst({
         where: {
           id: {
@@ -24,7 +44,7 @@ export default async function create(
         data: {
           firstName: playerData.firstName,
           lastName: playerData.lastName,
-          email: playerData.email.toLowerCase(), // normalize user email for next-auth
+          email: playerData.email.trim().toLowerCase(), // normalize user email for next-auth
           phone: playerData.phone,
           language: playerData.language,
           tournament: { connect: { id: playerData.tournamentId } }
