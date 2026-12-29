@@ -5,6 +5,7 @@ import { playerPageUrl } from "./helpers/player-page";
 import {
   buildCalendar,
   calendarDay,
+  calendarDayHeader,
   calendarField,
   expectShownDates,
   openCalendarEditor,
@@ -237,5 +238,193 @@ test.describe("player calendar", () => {
     await expect(
       page.getByRole("button", { name: "Muokkaa kalenteria" })
     ).toHaveCount(0);
+  });
+});
+
+test.describe("player calendar days", () => {
+  test("every day is expanded by default", async ({
+    calendarPage: page,
+    calendarSetup: { url, dates }
+  }) => {
+    await page.goto(url);
+
+    for (let i = 0; i < 7; i++) {
+      await expect(calendarDayHeader(page, dates[i])).toHaveAttribute(
+        "aria-expanded",
+        "true"
+      );
+      await expect(page.getByText(`Päivä ${i + 1}`, { exact: true })).toBeVisible();
+    }
+  });
+
+  test("a day can be collapsed and expanded again", async ({
+    calendarPage: page,
+    calendarSetup: { url, dates }
+  }) => {
+    await page.goto(url);
+    const header = calendarDayHeader(page, dates[1]);
+
+    await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByText("Päivä 2", { exact: true })).toBeHidden();
+    // The other days stay open.
+    await expect(page.getByText("Päivä 1", { exact: true })).toBeVisible();
+    await expect(page.getByText("Päivä 3", { exact: true })).toBeVisible();
+
+    await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Päivä 2", { exact: true })).toBeVisible();
+  });
+
+  test("collapsed days are remembered after a reload", async ({
+    calendarPage: page,
+    calendarSetup: { url, dates }
+  }) => {
+    await page.goto(url);
+    await calendarDayHeader(page, dates[0]).click();
+    await calendarDayHeader(page, dates[4]).click();
+    await expect(page.getByText("Päivä 5", { exact: true })).toBeHidden();
+
+    await page.reload();
+    await expect(calendarDayHeader(page, dates[0])).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    await expect(calendarDayHeader(page, dates[4])).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    await expect(calendarDayHeader(page, dates[1])).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    await expect(page.getByText("Päivä 1", { exact: true })).toBeHidden();
+    await expect(page.getByText("Päivä 2", { exact: true })).toBeVisible();
+  });
+
+  test("collapsed days stay collapsed when browsing weeks", async ({
+    calendarPage: page,
+    calendarSetup: { url, dates }
+  }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: "Seuraava" }).click();
+    await calendarDayHeader(page, dates[8]).click();
+
+    await page.getByRole("button", { name: "Edellinen" }).click();
+    await expect(calendarDayHeader(page, dates[1])).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    await page.getByRole("button", { name: "Seuraava" }).click();
+    await expect(calendarDayHeader(page, dates[8])).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    await expect(calendarDayHeader(page, dates[9])).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+  });
+
+  test("the remembered state is per player", async ({
+    calendarPage: page,
+    calendarSetup: { url, dates, tournamentId },
+    loginAs
+  }) => {
+    await page.goto(url);
+    await calendarDayHeader(page, dates[0]).click();
+    await expect(calendarDayHeader(page, dates[0])).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+
+    // Another player of the same tournament in the same browser.
+    const other = await createPlayer(tournamentId, {
+      calendar: buildCalendar(dates, (i) => `Toinen ${i + 1}`)
+    });
+    await loginAs(other.user);
+    await page.goto(playerPageUrl(tournamentId, other.userId));
+    await expect(calendarDayHeader(page, dates[0])).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    await expect(page.getByText("Toinen 1", { exact: true })).toBeVisible();
+  });
+});
+
+test.describe("calendar Markdown: empty lines", () => {
+  const setupWithEntry = async (
+    { page, createTournament, loginAs },
+    entry: string
+  ) => {
+    const times = tournamentTimes(7, 7);
+    const tournament = await createTournament(times);
+    const dates = tournamentDates(times.startTime, times.endTime);
+    const calendar = buildCalendar(dates);
+    calendar[0][1] = entry;
+    const player = await createPlayer(tournament.id, { calendar });
+    await loginAs(player.user);
+    await page.goto(playerPageUrl(tournament.id, player.userId));
+    return calendarDay(page, dates[0]).locator(".MuiAccordionDetails-root");
+  };
+
+  test("an empty line is shown as an empty paragraph", async ({
+    page,
+    createTournament,
+    loginAs
+  }) => {
+    const details = await setupWithEntry(
+      { page, createTournament, loginAs },
+      "Aamu\n\nIlta"
+    );
+    await expect(details.locator("p")).toHaveText(["Aamu", " ", "Ilta"]);
+  });
+
+  test("every extra empty line adds an empty paragraph", async ({
+    page,
+    createTournament,
+    loginAs
+  }) => {
+    const details = await setupWithEntry(
+      { page, createTournament, loginAs },
+      "Aamu\n\n\n\nIlta"
+    );
+    await expect(details.locator("p")).toHaveText([
+      "Aamu",
+      " ",
+      " ",
+      " ",
+      "Ilta"
+    ]);
+  });
+
+  test("Windows line endings are handled like normal ones", async ({
+    page,
+    createTournament,
+    loginAs
+  }) => {
+    const details = await setupWithEntry(
+      { page, createTournament, loginAs },
+      "Aamu\r\n\r\nIlta\r\nYö"
+    );
+    await expect(details.locator("p")).toHaveText(["Aamu", " ", "Ilta\nYö"]);
+    await expect(details.locator("p").nth(2).locator("br")).toHaveCount(1);
+  });
+
+  test("a list can be ended with an empty line", async ({
+    page,
+    createTournament,
+    loginAs
+  }) => {
+    const details = await setupWithEntry(
+      { page, createTournament, loginAs },
+      "- Luento\n- Sali\n\nMuuten kotona"
+    );
+    await expect(details.locator("li")).toHaveText(["Luento", "Sali"]);
+    // The text after the list is a paragraph of its own, not in the last item.
+    await expect(
+      details.locator("li").filter({ hasText: "Muuten kotona" })
+    ).toHaveCount(0);
+    await expect(details.locator("p").last()).toHaveText("Muuten kotona");
   });
 });

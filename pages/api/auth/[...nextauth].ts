@@ -1,3 +1,4 @@
+import type { NextApiRequest, NextApiResponse } from "next";
 import NextAuth from "next-auth";
 import EmailProvider from "next-auth/providers/email";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
@@ -150,4 +151,9 @@ export const authConfig = {
   }
 };
 
-export default NextAuth(authConfig);
+export default async function auth(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method === "HEAD") {
+    return res.status(200).end();
+  }
+  return await NextAuth(req, res, authConfig);
+}
